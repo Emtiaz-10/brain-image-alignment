@@ -144,14 +144,14 @@ Standard random splits would place nearly identical adjacent slices in different
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Slice index:  0   10   20   30   40   50   60   70   ...  │
+│  Slice index:  0   10   20   30   40   50   60   70   ...   │
 │                ├────┤    ├────┤    ├────┤    ├────┤         │
-│  Blocks:       [B0] [B1] [B2] [B3] [B4] [B5] [B6] ...     │
+│  Blocks:       [B0] [B1] [B2] [B3] [B4] [B5] [B6] ...       │
 │  Assignment:  train val test train val  test train ...      │
 │                                                             │
-│  Each block has 2 slices trimmed from each edge:           │
-│  [0,1 | 2,3,4,5,6,7 | 8,9]  →  only {2..7} assigned       │
-│         ↑ used ↑              ↑ buffer (not used) ↑        │
+│  Each block has 2 slices trimmed from each edge:            │
+│  [0,1 | 2,3,4,5,6,7 | 8,9]  →  only {2..7} assigned         │
+│         ↑ used ↑              ↑ buffer (not used) ↑         │
 └─────────────────────────────────────────────────────────────┘
 ```
 
