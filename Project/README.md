@@ -18,7 +18,7 @@
 <br>
 
 | 🎯 **Core Question** | 🔬 **Dataset** | 🤖 **Model** | 📊 **Experiments** |
-|:---:|:---:|:---:|:---:|
+| :---: | :---: | :---: | :---: |
 | Does noise hurt STN alignment, and can segmentation fix it? | Allen Mouse Brain Atlas, 263 slices × 160×228 px | 2.5M-param CNN → affine STN | 4 experiments, 5 noise types, 6 denoisers |
 
 </div>
@@ -129,7 +129,7 @@ The final FC layer is zero-weight-initialised with an identity-transform bias, s
 **Allen Mouse Brain Atlas** — 3D coronal volume at 50 µm resolution, extracted as 2D slices.
 
 | Property | Value |
-|---|---|
+| :--- | :--- |
 | Volume shape | (264, 160, 228) — 264 coronal slices |
 | Usable slices | 263 (after edge trimming from blocked split) |
 | Image dtype | uint16 → normalised float32 to [0, 1] |
@@ -158,7 +158,7 @@ Standard random splits would place nearly identical adjacent slices in different
 This ensures no two slices from different splits are ever adjacent, while maintaining anterior-posterior coverage across all splits.
 
 | Split | Count | Slice Range | Coverage |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | Train | 111 slices | 2–262 | 99% |
 | Val | 24 slices | 52–227 | 67% |
 | Test | 24 slices | 22–257 | 90% |
@@ -210,10 +210,10 @@ $$\mathcal{L} = \mathcal{L}_{\text{NCC}} + \lambda \cdot \mathcal{L}_{\text{reg}
 ### Evaluation Metrics
 
 | Metric | Symbol | Formula | Better |
-|---|---|---|:---:|
+| :--- | :--- | :--- | :---: |
 | Normalised Cross-Correlation | NCC | $\frac{\langle I_w - \bar{I}_w,\; I_f - \bar{I}_f \rangle}{\| I_w - \bar{I}_w \| \| I_f - \bar{I}_f \|}$ | ↑ |
 | Structural Similarity Index | SSIM | luminance × contrast × structure | ↑ |
-| Mean Anatomical Dice | Dice | $\frac{2|P \cap Q|}{|P| + |Q|}$, averaged over 12 classes | ↑ |
+| Mean Anatomical Dice | Dice | $\frac{2\lvert P \cap Q \rvert}{\lvert P \rvert + \lvert Q \rvert}$, averaged over 12 classes | ↑ |
 | Target Registration Error | TRE | landmark drift in pixels (8×8 grid of points) | ↓ |
 
 **TRE** measures how far an 8×8 grid of landmarks drifts when the ground-truth warp and the predicted warp are composed. Perfect recovery gives $A_{gt} \cdot A_{pred} \approx I$, so TRE → 0.
@@ -265,7 +265,7 @@ Trained STN (frozen)
 #### Results
 
 | σ | NCC | SSIM | Dice | TRE (px) |
-|---|---|---|---|---|
+| :---: | ---: | ---: | ---: | ---: |
 | 0.00 (clean) | **0.9700** | **0.9116** | **0.9767** | **1.94** |
 | 0.05 | 0.8974 | 0.3832 | 0.9560 | 3.68 |
 | 0.10 | 0.7784 | 0.1670 | 0.9295 | 6.22 |
@@ -293,7 +293,7 @@ This section answers E3 in two parts, both using the **frozen E1 checkpoint**.
 **Five noise models** are applied to the moving image at a fixed strength (equivalent to σ=0.10 Gaussian), and alignment is measured without denoising.
 
 | Noise Type | NCC | SSIM | Dice | TRE (px) |
-|---|---|---|---|---|
+| :--- | ---: | ---: | ---: | ---: |
 | Clean (baseline) | **0.9700** | **0.9116** | **0.9767** | **1.94** |
 | Gaussian | 0.7762 | 0.1654 | 0.9290 | 6.28 |
 | Speckle | 0.9679 | 0.8748 | **0.9774** | **1.90** |
@@ -315,7 +315,7 @@ Six classical denoisers are evaluated against **Gaussian noise at σ=0.15** — 
 > All denoisers process the **same noise draw** (seeded per slice), so comparisons are exact — not across different random seeds.
 
 | Denoiser | NCC | SSIM | Dice | TRE (px) | ΔDice | ΔTRE |
-|---|---|---|---|---|---|---|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | None (noisy baseline) | 0.6537 | 0.0922 | 0.9081 | 8.49 | — | — |
 | Gaussian Blur | 0.7188 | 0.1650 | 0.8741 | 11.85 | −0.034 | +3.36 |
 | **Median** | **0.8337** | **0.2890** | **0.9415** | **5.16** | **+0.033** | **−3.33** |
@@ -389,7 +389,7 @@ FINAL TEST RESULT  — seg-first STN (GCN masks, σ=0)
 #### M1 Results: Intensity vs GCN Seg-First (Noise Sweep)
 
 | σ | Dice (Intensity) | Dice (GCN seg) | ΔDice | TRE (Intensity) | TRE (GCN seg) | ΔTRE |
-|---|---|---|---|---|---|---|
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.00 | **0.9767** | 0.9507 | −0.026 | **1.94** | 6.71 | +4.77 |
 | 0.05 | 0.9554 | 0.9395 | −0.016 | 3.75 | 7.04 | +3.28 |
 | 0.10 | 0.9290 | 0.8489 | −0.080 | 6.28 | 13.40 | +7.11 |
@@ -410,7 +410,7 @@ FINAL TEST RESULT  — seg-first STN (GCN masks, σ=0)
 M1 conflated two questions: (1) does binarising to a mask discard critical information? and (2) is the GCN just a bad segmenter? M1(1) separates them by testing four segmenters under the same protocol.
 
 | Segmenter | Type | Clean Dice | Training |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | Ground-Truth (GT Oracle) | Perfect binary mask | 1.000 | None (theoretical ceiling) |
 | Otsu Thresholding | Classical, no learning | ~0.93–0.97 | None |
 | Plain CNN | Dense classification | **0.9877 ± 0.0089** | 40 epochs |
@@ -425,7 +425,7 @@ Each segmenter uses the exact same train/test split as the GCN in M1, so results
 <summary><strong>Ground-Truth Oracle</strong></summary>
 
 | σ | Dice (Intensity) | Dice (GT seg) | ΔDice | TRE (Intensity) | TRE (GT seg) | ΔTRE |
-|---|---|---|---|---|---|---|
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.00 | 0.9767 | 0.8901 | −0.087 | 1.94 | 11.45 | +9.51 |
 | 0.05 | 0.9554 | 0.8901 | −0.065 | 3.75 | 11.45 | +7.70 |
 | 0.10 | 0.9290 | 0.8901 | −0.039 | 6.28 | 11.45 | +5.17 |
@@ -439,7 +439,7 @@ Even perfect segmentation underperforms intensity at clean (−8.7 Dice points).
 <summary><strong>Otsu Thresholding ✅ Best performer</strong></summary>
 
 | σ | Dice (Intensity) | Dice (Otsu) | ΔDice | TRE (Intensity) | TRE (Otsu) | ΔTRE |
-|---|---|---|---|---|---|---|
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.00 | 0.9767 | 0.9607 | −0.016 | 1.94 | 5.48 | +3.53 |
 | 0.05 | 0.9554 | **0.9609** | **+0.006** | 3.75 | 5.35 | +1.60 |
 | 0.10 | 0.9290 | **0.9504** | **+0.021** | 6.28 | 6.38 | +0.10 |
@@ -453,7 +453,7 @@ Otsu **beats the intensity baseline at σ ≥ 0.05**. Its global histogram-based
 <summary><strong>Plain CNN Segmenter</strong></summary>
 
 | σ | Dice (Intensity) | Dice (CNN) | ΔDice | TRE (Intensity) | TRE (CNN) | ΔTRE |
-|---|---|---|---|---|---|---|
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.00 | 0.9767 | 0.9635 | −0.013 | 1.94 | 5.91 | +3.97 |
 | 0.05 | 0.9554 | 0.8758 | −0.080 | 3.75 | 12.63 | +8.87 |
 | 0.10 | 0.9290 | 0.7877 | −0.141 | 6.28 | 20.98 | +14.70 |
@@ -467,7 +467,7 @@ CNN performs well on clean images (Dice 0.9635) but collapses under noise. TRE e
 <summary><strong>Small U-Net Segmenter</strong></summary>
 
 | σ | Dice (Intensity) | Dice (U-Net) | ΔDice | TRE (Intensity) | TRE (U-Net) | ΔTRE |
-|---|---|---|---|---|---|---|
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.00 | 0.9767 | 0.9590 | −0.018 | 1.94 | 6.82 | +4.88 |
 | 0.05 | 0.9554 | 0.7486 | −0.207 | 3.75 | 25.62 | +21.87 |
 | 0.10 | 0.9290 | 0.7501 | −0.179 | 6.28 | 25.22 | +18.94 |
@@ -482,7 +482,7 @@ U-Net shows the most catastrophic noise collapse: TRE locks at ~25 px from σ=0.
 ## 📊 Results Summary
 
 | Experiment | Key Finding |
-|---|---|
+| :--- | :--- |
 | **E1 — Clean STN** | NCC 0.97, Dice 0.977, TRE 1.94 px. Strong baseline. |
 | **E2 — Gaussian sweep** | Alignment degrades monotonically. NCC falls from 0.97 → 0.55 over σ ∈ [0, 0.20]. |
 | **E3-A — Noise types** | Rician and Salt & Pepper are most damaging. Speckle and Poisson are nearly harmless. |
@@ -524,7 +524,7 @@ Project/
 The notebook is organized into Part A and Part B, followed by the experiment sections:
 
 | Section | Class / Component | Responsibility |
-|---|---|---|
+| :--- | :--- | :--- |
 | Part A | `BrainAtlasDataManager` | Load data, visualise slices, create DataLoaders |
 | Part B | `STNTrainer` | Model, training loop, evaluation, plots |
 | E1–E3 | `NoiseExperiment` | Frozen STN evaluation across noise conditions |
