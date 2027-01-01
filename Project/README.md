@@ -3,7 +3,7 @@
 # 🧠 Effect of Noise and Segmentation on STN-Based Brain Image Alignment
 
 **Brain Atlas Slice Alignment — Spatial Transformer Network (STN)**  
-**A systematic study of robustness under five noise models, six denoisers, and four segmentation strategies.**
+**A systematic study of robustness under five noise models, five denoisers, and four segmentation strategies.**
 
 <br>
 
@@ -19,7 +19,7 @@
 
 | 🎯 **Core Question** | 🔬 **Dataset** | 🤖 **Model** | 📊 **Experiments** |
 | :---: | :---: | :---: | :---: |
-| Does noise hurt STN alignment, and can segmentation fix it? | Allen Mouse Brain Atlas, 263 slices × 160×228 px | 2.5M-param CNN → affine STN | 4 experiments, 5 noise types, 6 denoisers |
+| Does noise hurt STN alignment, and can segmentation fix it? | Allen Mouse Brain Atlas, 263 slices × 160×228 px | 2.5M-param CNN → affine STN | 4 experiments, 5 noise types, 5 denoisers |
 
 </div>
 
@@ -60,7 +60,7 @@ Image registration — aligning one image to a fixed reference — is foundation
 1. **How does image noise degrade STN alignment, and which classical denoisers best recover it?**
 2. **Does segmenting the brain before alignment improve robustness to noise?**
 
-This project answers both questions systematically on the **Allen Mouse Brain Atlas** (50 µm coronal slices), providing a reproducible benchmark across five noise models, six denoisers, and four segmentation strategies.
+This project answers both questions systematically on the **Allen Mouse Brain Atlas** (50 µm coronal slices), providing a reproducible benchmark across five noise models, five denoisers, and four segmentation strategies.
 
 ---
 
@@ -69,10 +69,10 @@ This project answers both questions systematically on the **Allen Mouse Brain At
 - ✅ Complete STN registration framework with blocked train/val/test split to prevent adjacent-slice leakage
 - ✅ Synthetic affine perturbation pipeline (rotation ±15°, translation ±10%, scale ±10%)
 - ✅ Evaluation across five realistic noise models (Gaussian, Speckle, Salt & Pepper, Poisson, Rician)
-- ✅ Systematic denoising benchmark across six classical filters at matched noise conditions
+- ✅ Systematic denoising benchmark across five classical filters at matched noise conditions
 - ✅ Graph Convolutional Network (GCN) segmenter over SLIC superpixels — no `torch_geometric` dependency
 - ✅ Four-way segmentation ablation (Ground-Truth Oracle, Otsu, plain CNN, small U-Net)
-- ✅ All four metrics tracked: NCC, SSIM, Dice (anatomical), TRE (landmark drift in pixels)
+- ✅ All four metrics tracked: NCC, SSIM, Dice (whole-brain), TRE (landmark drift in pixels)
 - ✅ Seeded noise for exact reproducibility of every denoiser comparison
 
 ---
@@ -131,12 +131,12 @@ The final FC layer is zero-weight-initialised with an identity-transform bias, s
 | Property | Value |
 | :--- | :--- |
 | Volume shape | (264, 160, 228) — 264 coronal slices |
-| Usable slices | 263 (after edge trimming from blocked split) |
+| Usable slices | 263 valid slices; 159 used after the blocked split (111 train / 24 val / 24 test) |
 | Image dtype | uint16 → normalised float32 to [0, 1] |
-| Annotation | 671 unique region labels → collapsed to 12 coarse anatomical classes + background |
+| Annotation | 671 unique region labels → collapsed to 2 classes (background and brain) |
 | Slice size | 160 × 228 px (H × W) |
 
-The annotation hierarchy is collapsed to 12 coarse anatomical regions (isocortex, hippocampal formation, olfactory areas, striatum, thalamus, hypothalamus, midbrain, hindbrain, cerebellum, white matter, ventricles, and background), which are used for Dice scoring throughout all experiments.
+All non-zero annotation labels are merged into a single brain mask. Dice therefore measures whole-brain overlap, not the alignment of individual regions.
 
 ### Blocked Train / Val / Test Split
 
@@ -213,7 +213,7 @@ $$\mathcal{L} = \mathcal{L}_{\text{NCC}} + \lambda \cdot \mathcal{L}_{\text{reg}
 | :--- | :--- | :--- | :---: |
 | Normalised Cross-Correlation | NCC | $\frac{\langle I_w - \bar{I}_w,\; I_f - \bar{I}_f \rangle}{\| I_w - \bar{I}_w \| \| I_f - \bar{I}_f \|}$ | ↑ |
 | Structural Similarity Index | SSIM | luminance × contrast × structure | ↑ |
-| Mean Anatomical Dice | Dice | $\frac{2\lvert P \cap Q \rvert}{\lvert P \rvert + \lvert Q \rvert}$, averaged over 12 classes | ↑ |
+| Whole-Brain Dice | Dice | $\frac{2\lvert P \cap Q \rvert}{\lvert P \rvert + \lvert Q \rvert}$, computed on the whole-brain mask (background excluded) | ↑ |
 | Target Registration Error | TRE | landmark drift in pixels (8×8 grid of points) | ↓ |
 
 **TRE** measures how far an 8×8 grid of landmarks drifts when the ground-truth warp and the predicted warp are composed. Perfect recovery gives $A_{gt} \cdot A_{pred} \approx I$, so TRE → 0.
@@ -232,14 +232,14 @@ The STN is trained for 150 epochs (early-stopped at epoch 141) on clean images w
 
 ```
 ============================================================
-FINAL TEST RESULT  (best checkpoint, epoch 95)
+FINAL TEST RESULT  (best checkpoint, epoch 121)
 ============================================================
   Loss = 0.0301   NCC = 0.9700   SSIM = 0.9116
   Dice = 0.9767   TRE  = 1.94 px
 ============================================================
 ```
 
-The STN establishes a strong baseline: NCC ≥ 0.97, anatomical Dice ≥ 0.97, and landmark drift below 2 pixels. This confirms the architecture and training pipeline are sound before any noise is introduced.
+The STN establishes a strong baseline: NCC ≥ 0.97, whole-brain Dice ≥ 0.97, and landmark drift below 2 pixels. This confirms the architecture and training pipeline are sound before any noise is introduced.
 
 > [!NOTE]
 > The LocalisationNet's identity initialisation was critical: training was stable from epoch 1 and converged monotonically without the oscillations typical of random initialisation.
@@ -276,8 +276,8 @@ Trained STN (frozen)
 
 - SSIM collapses immediately at σ=0.05 (from 0.91 to 0.38), well before alignment becomes visually poor. SSIM penalises high-frequency noise that NCC largely ignores.
 - NCC degrades more gracefully — it remains above 0.77 through σ=0.10, confirming its noise-robust design.
-- Dice is the most resilient metric: even at σ=0.20, anatomical boundary alignment (Dice 0.89) is meaningfully better than random.
-- TRE doubles every ~0.05 σ increment, suggesting landmark drift grows roughly linearly with noise variance.
+- Dice is the most resilient metric: even at σ=0.20, whole-brain Dice is still 0.89.
+- TRE rises by about 2 px per 0.05 σ increment, so landmark drift grows roughly linearly with σ over the range tested.
 
 > [!IMPORTANT]
 > There is no catastrophic threshold — the STN degrades gracefully across the σ range tested. This motivates E3: can denoising recover the gap?
@@ -309,7 +309,7 @@ This section answers E3 in two parts, both using the **frozen E1 checkpoint**.
 
 #### E3-B: Denoising Recovery Sweep
 
-Six classical denoisers are evaluated against **Gaussian noise at σ=0.15** — a level severe enough to show meaningful differences between methods.
+Five classical denoisers are evaluated against **Gaussian noise at σ=0.15** — a level severe enough to show meaningful differences between methods.
 
 > [!NOTE]
 > All denoisers process the **same noise draw** (seeded per slice), so comparisons are exact — not across different random seeds.
@@ -325,7 +325,7 @@ Six classical denoisers are evaluated against **Gaussian noise at σ=0.15** — 
 
 **Key observations:**
 
-- The **Median filter** is the only denoiser that actually improves alignment over the noisy baseline — it raises NCC by 0.18, recovers 3.3 Dice points, and cuts TRE in half.
+- The **Median filter** is the only filter that improved Dice and TRE over the noisy baseline — it raises NCC by 0.18, recovers 3.3 Dice points, and cuts TRE by 39% (8.49 → 5.16 px). All five filters improved NCC and SSIM.
 - Gaussian blur, NLM, and TV all **hurt alignment** despite reducing visible noise. They over-smooth boundary gradients that the localisation network depends on for fine-grained warp prediction.
 - Bilateral filtering is approximately neutral (ΔDice = −0.005), preserving edges slightly better than the smoothing methods — but not enough to beat median.
 
@@ -361,10 +361,11 @@ Input image (160×228)
         │
    Build adjacency matrix A (normalised: D^{-1/2} A D^{-1/2})
         │
-   Node features: mean intensity, std, coordinates (4-dim)
+   Node features: mean intensity, centroid x, y (3-dim)
         │
    GCN Layer 1: AXW₁  →  ReLU  →  64 hidden
-   GCN Layer 2: AXW₂  →  2 classes (brain / background)
+   GCN Layer 2: AXW₂  →  ReLU  →  64 hidden
+   GCN Layer 3: AXW₃  →  2 classes (brain / background)
         │
    Per-node softmax  →  scatter to pixel mask
         │
@@ -375,7 +376,7 @@ This approach keeps the full pipeline self-contained and runs efficiently withou
 
 **GCN segmentation Dice on held-out test slices: 0.9402 ± 0.0151**
 
-A separate STN (same 2.5M-param architecture) is then trained from scratch with GCN masks as inputs, using the same loss function and training protocol as E1.
+A separate STN (same 2.5M-param architecture) is then trained from scratch with GCN masks as inputs, using the same loss function and learning rate as E1, but at most 40 epochs (patience 15), against 150 (patience 20) for E1.
 
 ```
 ============================================================
@@ -411,7 +412,7 @@ M1 conflated two questions: (1) does binarising to a mask discard critical infor
 
 | Segmenter | Type | Clean Dice | Training |
 | :--- | :--- | :--- | :--- |
-| Ground-Truth (GT Oracle) | Perfect binary mask | 1.000 | None (theoretical ceiling) |
+| Ground-Truth (GT Oracle) | Perfect binary mask | 1.000 | None (alignment result invalid, see below) |
 | Otsu Thresholding | Classical, no learning | ~0.93–0.97 | None |
 | Plain CNN | Dense classification | **0.9877 ± 0.0089** | 40 epochs |
 | Small U-Net | Dense, skip connections | 0.9861 ± 0.0100 | 40 epochs |
@@ -422,7 +423,7 @@ Each segmenter uses the exact same train/test split as the GCN in M1, so results
 #### Full Ablation Results
 
 <details>
-<summary><strong>Ground-Truth Oracle</strong></summary>
+<summary><strong>Ground-Truth Oracle ⚠️ Invalid, pending a rerun</strong></summary>
 
 | σ | Dice (Intensity) | Dice (GT seg) | ΔDice | TRE (Intensity) | TRE (GT seg) | ΔTRE |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -432,7 +433,7 @@ Each segmenter uses the exact same train/test split as the GCN in M1, so results
 | 0.15 | 0.9081 | 0.8901 | −0.018 | 8.49 | 11.45 | +2.95 |
 | 0.20 | 0.8915 | 0.8901 | −0.002 | 10.31 | 11.45 | +1.14 |
 
-Even perfect segmentation underperforms intensity at clean (−8.7 Dice points). This confirms the binary mask paradigm has an intrinsic ceiling: removing internal texture is always costly when images are clean.
+**⚠️ Invalid, pending a rerun.** The moving mask was not transformed during this test, so the network received two identical masks. These numbers do not show how well perfect segmentation performs.
 </details>
 
 <details>
@@ -446,7 +447,7 @@ Even perfect segmentation underperforms intensity at clean (−8.7 Dice points).
 | 0.15 | 0.9081 | **0.9296** | **+0.021** | 8.49 | **8.27** | **−0.22** |
 | 0.20 | 0.8915 | **0.9111** | **+0.020** | 10.31 | **9.83** | **−0.48** |
 
-Otsu **beats the intensity baseline at σ ≥ 0.05**. Its global histogram-based threshold is inherently noise-invariant, so the masks it produces degrade far more slowly than deep segmenter outputs.
+Otsu has **higher Dice from σ = 0.05**, but lower TRE only from σ = 0.15. The differences are small and come from one run. Its global histogram-based threshold is less sensitive to noise, so the masks it produces degrade far more slowly than deep segmenter outputs.
 </details>
 
 <details>
@@ -486,9 +487,9 @@ U-Net shows the most catastrophic noise collapse: TRE locks at ~25 px from σ=0.
 | **E1 — Clean STN** | NCC 0.97, Dice 0.977, TRE 1.94 px. Strong baseline. |
 | **E2 — Gaussian sweep** | Alignment degrades monotonically. NCC falls from 0.97 → 0.55 over σ ∈ [0, 0.20]. |
 | **E3-A — Noise types** | Rician and Salt & Pepper are most damaging. Speckle and Poisson are nearly harmless. |
-| **E3-B — Denoisers** | Median filter is the only denoiser that improves alignment (+3.3 Dice, −3.3 TRE). Gaussian, NLM, and TV all hurt by over-smoothing gradients. |
+| **E3-B — Denoisers** | Median filter is the only filter that improved Dice and TRE (+3.3 Dice points, −3.3 px TRE). Gaussian, NLM, and TV all hurt by over-smoothing gradients. |
 | **M1 — GCN seg-first** | Worse than intensity at every σ. Binary masks remove the texture the STN needs for fine-grained alignment. |
-| **M1(1) — Ablation** | Otsu beats intensity-STN at σ ≥ 0.05. Deep segmenters (CNN, U-Net) collapse under noise. The problem is unrobust learned segmentation, not an inherent flaw in seg-first registration. |
+| **M1(1) — Ablation** | Otsu has higher Dice than intensity-STN from σ = 0.05, but lower TRE only from σ = 0.15. Deep segmenters (CNN, U-Net) collapse under noise. This may be due to training the segmenters only on clean images; this was not tested. The Ground-Truth Oracle result is invalid, pending a rerun. |
 
 ---
 
@@ -498,11 +499,9 @@ U-Net shows the most catastrophic noise collapse: TRE locks at ~25 px from σ=0.
 
 **Why does Rician noise cause the most alignment damage?** Rician noise corrupts both the amplitude and the phase of the MRI-like signal in a correlated, spatially-varying way. Unlike additive Gaussian noise, Rician distortions can make background tissue appear as foreground, and can shift apparent boundaries — two effects that directly mislead the localisation network.
 
-**Why does Otsu beat learned segmenters under noise?** All three learned segmenters (GCN, CNN, U-Net) were trained only on clean images. Under noise, their inputs are out-of-distribution. The more expressive the model, the more tightly it fits the clean-image manifold, and the more catastrophically it fails when inputs shift. Otsu uses a global intensity histogram — a statistic that is inherently noise-averaged and does not overfit to fine spatial patterns.
+**Why does Otsu beat learned segmenters under noise?** All three learned segmenters (GCN, CNN, U-Net) were trained only on clean images. Under noise, their inputs are out-of-distribution. The more expressive the model, the more tightly it fits the clean-image manifold, and the more catastrophically it fails when inputs shift. Otsu uses a global intensity histogram — a statistic that is less sensitive to noise and does not overfit to fine spatial patterns.
 
-**Does the seg-first paradigm have any merit?** Yes — the Otsu results demonstrate it can work. At σ ≥ 0.10, Otsu's seg-first pipeline outperforms intensity-only alignment by 2 Dice points and reduces TRE. The failure seen in M1 is specific to learned segmenters without noise augmentation, not a fundamental problem with the pipeline design. Training the segmenter with noise augmentation, or using a more noise-robust feature extractor, would likely close or reverse the gap.
-
-**Why does even perfect (GT) segmentation underperform intensity at σ=0?** A binary brain mask reduces every voxel to one of two values. The STN then has no internal brain structure to anchor the warp prediction — only the outer boundary. Internal anatomical gradients (cortical layers, subcortical nuclei, white matter tracts) carry substantial registration information that is silently discarded by binarisation. This explains why GT Oracle Dice (0.89) sits below intensity Dice (0.97) even at zero noise, and why the gap narrows as noise corrupts the internal structure anyway.
+**Does the seg-first paradigm have any merit?** Possibly — the Otsu results suggest it can help. At σ ≥ 0.10, Otsu's seg-first pipeline scores about 2 Dice points above intensity-only alignment, but TRE is lower only from σ = 0.15. The differences are small and come from one run. The failure seen in M1 may be due to training the segmenters only on clean images; this was not tested. Training the segmenter with noise augmentation, or using a more noise-robust feature extractor, might close the gap.
 
 ---
 
